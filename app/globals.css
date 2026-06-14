@@ -1,0 +1,230 @@
+@import "tailwindcss";
+
+/* ─────────────────────────────────────────────────────────────────────────
+   Sable design tokens — the single source of truth for the system.
+   The designer ships components against these names; never hardcode hex
+   values in components. Add a token here first, then reference it.
+   ───────────────────────────────────────────────────────────────────────── */
+@theme {
+  /* Surfaces (deep black, layered elevation) */
+  --color-void: #06070a;
+  --color-surface: #0a0c11;
+  --color-surface-2: #11141c;
+  --color-surface-3: #171b25;
+
+  /* Hairlines */
+  --color-line: #ffffff14; /* ~0.08 */
+  --color-line-strong: #ffffff24; /* ~0.14 */
+
+  /* Ink (warm off-white -> faint) */
+  --color-ink: #ecede8;
+  --color-ink-dim: #9ca1aa;
+  --color-ink-faint: #565b66;
+
+  /* Signal — the one accent. "Evals passing / live / healthy." */
+  --color-signal: #c2f24a;
+  --color-signal-soft: #c2f24a26;
+  --color-signal-ink: #0a0c11; /* text on a signal-filled surface */
+
+  /* Ember — tertiary, traces/data only, used surgically */
+  --color-ember: #f4b454;
+
+  /* Status */
+  --color-pass: #7ee2a8;
+  --color-fail: #ff7a7a;
+
+  /* Type families (wired in app/layout.tsx via next/font) */
+  --font-display: var(--font-bricolage), ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
+
+  /* Radii */
+  --radius-sm: 0.5rem;
+  --radius-md: 0.75rem;
+  --radius-lg: 1.125rem;
+  --radius-xl: 1.75rem;
+
+  /* Fluid display scale (mobile-first; clamps up through 1920) */
+  --text-display: clamp(2.75rem, 1.2rem + 6.6vw, 6.5rem);
+  --text-display--line-height: 0.95;
+  --text-h1: clamp(2.25rem, 1.3rem + 4vw, 4rem);
+  --text-h1--line-height: 1;
+  --text-h2: clamp(1.75rem, 1.2rem + 2.4vw, 2.75rem);
+  --text-h2--line-height: 1.05;
+  --text-h3: clamp(1.25rem, 1rem + 1vw, 1.625rem);
+  --text-h3--line-height: 1.15;
+  --text-lead: clamp(1.0625rem, 1rem + 0.4vw, 1.375rem);
+  --text-lead--line-height: 1.5;
+
+  /* Easing for CSS-only motion */
+  --ease-out-quint: cubic-bezier(0.22, 1, 0.36, 1);
+
+  /* Layout */
+  --container-max: 80rem; /* 1280 content; gutters breathe out to 1920 */
+}
+
+/* ─────────────────────────────────────────────────────────────────────────
+   Base
+   ───────────────────────────────────────────────────────────────────────── */
+@layer base {
+  * {
+    border-color: var(--color-line);
+  }
+
+  html {
+    scroll-behavior: smooth;
+    -webkit-text-size-adjust: 100%;
+  }
+
+  body {
+    background-color: var(--color-void);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    font-feature-settings: "ss01", "cv01";
+    text-rendering: optimizeLegibility;
+    -webkit-font-smoothing: antialiased;
+    overflow-x: hidden;
+  }
+
+  ::selection {
+    background: var(--color-signal);
+    color: var(--color-signal-ink);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-signal);
+    outline-offset: 2px;
+    border-radius: 2px;
+  }
+
+  h1, h2, h3, h4 {
+    font-family: var(--font-display);
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    text-wrap: balance;
+  }
+
+  /* Honor reduced-motion globally for CSS + as a backstop for JS islands */
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.001ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.001ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+}
+
+/* ─────────────────────────────────────────────────────────────────────────
+   Atmosphere utilities — grain, grid, glow. Depth without raster images.
+   ───────────────────────────────────────────────────────────────────────── */
+
+/* Eyebrow / kicker: mono uppercase technical label */
+@utility eyebrow {
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--color-ink-dim);
+}
+
+/* Fine technical grid background */
+@utility bg-grid {
+  background-image:
+    linear-gradient(to right, var(--color-line) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--color-line) 1px, transparent 1px);
+  background-size: 64px 64px;
+}
+
+/* Radial spotlight glow (signal-tinted) */
+@utility glow-signal {
+  background: radial-gradient(
+    60% 60% at 50% 0%,
+    var(--color-signal-soft) 0%,
+    transparent 70%
+  );
+}
+
+/* Hairline card surface */
+@utility card {
+  background-color: color-mix(in oklab, var(--color-surface) 92%, transparent);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-lg);
+}
+
+/* Grain overlay (apply to a fixed, pointer-events-none full-screen layer) */
+@utility grain {
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+/* On-load entrance for above-the-fold (LCP) content — CSS only, no JS gating,
+   so the hero paints immediately. Stagger via inline animation-delay.
+   Reduced-motion users get the final state instantly (global rule above). */
+@keyframes reveal-up {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@utility animate-reveal {
+  animation: reveal-up 0.7s var(--ease-out-quint) both;
+}
+
+/* Scroll-driven section reveal — CSS only, zero JS. Content is visible by
+   default (SSR, reduced-motion, and browsers without scroll-timeline support);
+   where supported it animates in as it scrolls into view. This keeps the JS
+   bundle light while preserving the entrance motion. */
+@keyframes reveal-in {
+  from {
+    opacity: 0;
+    transform: translateY(22px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .reveal-scroll {
+      animation: reveal-in linear both;
+      animation-timeline: view();
+      animation-range: entry 0% cover 30%;
+    }
+  }
+}
+
+/* Eval-panel sparkline bars — CSS grow with per-bar stagger. */
+@keyframes spark-grow {
+  from {
+    transform: scaleY(0);
+  }
+  to {
+    transform: scaleY(1);
+  }
+}
+
+.spark-bar {
+  animation: spark-grow 0.5s var(--ease-out-quint) both;
+  animation-delay: var(--spark-delay, 0s);
+}
+
+/* Display text with a subtle top-down sheen */
+@utility text-glow {
+  background: linear-gradient(
+    180deg,
+    var(--color-ink) 0%,
+    color-mix(in oklab, var(--color-ink) 68%, var(--color-void)) 100%
+  );
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
