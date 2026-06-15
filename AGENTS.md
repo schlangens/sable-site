@@ -1,4 +1,4 @@
-# CLAUDE.md — working in this repo
+# AGENTS.md — working in this repo
 
 Conventions for extending the Sable marketing site. Read this before adding a
 page, section, or event. The goal: a new page next month is a half-day of

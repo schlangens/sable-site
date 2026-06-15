@@ -9,7 +9,7 @@ proofs.
 > are illustrative.
 
 **Live:** https://sable-site.vercel.app · **Design system:** `app/globals.css` (Tailwind v4
-tokens) · **Conventions:** [`CLAUDE.md`](./CLAUDE.md)
+tokens) · **Conventions:** [`AGENTS.md`](./AGENTS.md)
 
 ## Stack
 
@@ -52,4 +52,4 @@ lib/         utils, site, analytics  sanity/               schemas + queries
 scripts/     proof automation        docs/                 events + pipeline specs
 ```
 
-Adding a page = compose existing sections + a copy object. See `CLAUDE.md`.
+Adding a page = compose existing sections + a copy object. See `AGENTS.md`.
