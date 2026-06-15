@@ -8,7 +8,7 @@ proofs.
 > Sable is an invented brand used as a portfolio piece. Names, logos, and metrics
 > are illustrative.
 
-**Live:** _set after deploy_ · **Design system:** `app/globals.css` (Tailwind v4
+**Live:** https://sable-site.vercel.app · **Design system:** `app/globals.css` (Tailwind v4
 tokens) · **Conventions:** [`CLAUDE.md`](./CLAUDE.md)
 
 ## Stack
