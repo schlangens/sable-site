@@ -1,22 +1,19 @@
-"use client";
+import Link from "next/link";
+import { cn } from "@/lib/utils";
 
 /**
  * Button — renders an <a>/<Link> when `href` is set, otherwise a <button>.
- * CSS-only hover/press micro-interaction (kept out of Framer to keep the JS
- * bundle light — every CTA uses this). Optional analytics: pass
- * `track={["home","hero","cta"]}` to fire a page_section_action event, or
- * `onClick` for a custom handler (both run).
+ * No "use client": it's pure markup with a CSS-only hover/press interaction, so
+ * it adds zero hydration cost on the many pages that use it. Analytics is
+ * declarative: pass `track={["home","hero","cta"]}` (and optional `phProps`) and
+ * the delegated listener in <TrackClicks> fires the page_section_action event.
  */
-
-import Link from "next/link";
-import { cn } from "@/lib/utils";
-import { trackSection } from "@/lib/analytics";
 
 type Variant = "signal" | "outline" | "ghost";
 type Size = "sm" | "md" | "lg";
 
 const base =
-  "group relative inline-flex items-center justify-center gap-2 rounded-full font-medium tracking-tight whitespace-nowrap cursor-pointer transition-[transform,background-color,border-color,color] duration-200 ease-[var(--ease-out-quint)] will-change-transform hover:-translate-y-0.5 active:translate-y-0 active:scale-[0.985] disabled:opacity-50 disabled:pointer-events-none";
+  "group relative inline-flex items-center justify-center gap-2 rounded-full font-medium tracking-tight whitespace-nowrap cursor-pointer transition-[transform,background-color,border-color,color] duration-200 ease-[var(--ease-out-quint)] hover:-translate-y-0.5 active:translate-y-0 active:scale-[0.985] disabled:opacity-50 disabled:pointer-events-none";
 
 const variants: Record<Variant, string> = {
   signal:
@@ -38,9 +35,10 @@ type Props = {
   className?: string;
   children: React.ReactNode;
   track?: [page: string, section: string, action: string];
+  /** extra event props, rendered as data-ph-<key> and read by <TrackClicks> */
+  phProps?: Record<string, string>;
   arrow?: boolean;
   href?: string;
-  onClick?: () => void;
   type?: "button" | "submit";
 };
 
@@ -50,16 +48,17 @@ export function Button({
   className,
   children,
   track,
+  phProps,
   arrow,
   href,
-  onClick,
   type = "button",
 }: Props) {
   const cls = cn(base, variants[variant], sizes[size], className);
-  const fire = () => {
-    if (track) trackSection(track[0], track[1], track[2]);
-    onClick?.();
-  };
+
+  const data: Record<string, string> = {};
+  if (track) data["data-ph"] = track.join("_");
+  if (phProps)
+    for (const [k, v] of Object.entries(phProps)) data[`data-ph-${k}`] = v;
 
   const inner = (
     <>
@@ -77,14 +76,14 @@ export function Button({
 
   if (href) {
     return (
-      <Link href={href} onClick={fire} className={cls}>
+      <Link href={href} className={cls} {...data}>
         {inner}
       </Link>
     );
   }
 
   return (
-    <button type={type} onClick={fire} className={cls}>
+    <button type={type} className={cls} {...data}>
       {inner}
     </button>
   );

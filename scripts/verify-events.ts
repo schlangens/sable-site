@@ -35,7 +35,10 @@ async function drive() {
   const page = await ctx.newPage();
 
   await page.goto(BASE, { waitUntil: "load", timeout: 60_000 });
-  await page.waitForTimeout(1500); // let PostHog init
+
+  // PostHog loads on first interaction — scroll to trigger it, then wait for init.
+  await page.mouse.wheel(0, 400);
+  await page.waitForTimeout(3000);
 
   // nav_primary_click
   await page.getByRole("link", { name: "Platform" }).first().click();

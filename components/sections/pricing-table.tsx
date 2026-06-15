@@ -3,7 +3,6 @@
 import { motion } from "motion/react";
 import { Button } from "@/components/ui/button";
 import { tiers } from "@/content/marketing";
-import { trackSection } from "@/lib/analytics";
 import { cn } from "@/lib/utils";
 
 /** Pricing tiers. Each plan CTA fires pricing_plan_select with the plan name. */
@@ -47,9 +46,8 @@ export function PricingTable() {
             variant={t.featured ? "signal" : "outline"}
             className="mt-6 w-full"
             href="/pricing"
-            onClick={() =>
-              trackSection("pricing", "plan", "select", { plan: t.name })
-            }
+            track={["pricing", "plan", "select"]}
+            phProps={{ plan: t.name }}
           >
             {t.cta}
           </Button>

@@ -1,5 +1,6 @@
 import { SiteNav } from "@/components/site/site-nav";
 import { SiteFooter } from "@/components/site/site-footer";
+import { TrackClicks } from "@/components/analytics/track-clicks";
 
 /** Chrome for all marketing routes. The Studio route lives outside this group. */
 export default function MarketingLayout({
@@ -15,6 +16,7 @@ export default function MarketingLayout({
       >
         Skip to content
       </a>
+      <TrackClicks />
       <SiteNav />
       <main id="main" className="flex-1 pt-16">
         {children}
