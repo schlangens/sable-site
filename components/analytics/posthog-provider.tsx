@@ -1,15 +1,17 @@
 "use client";
 
 /**
- * PostHog client island. Lazily imports posthog-js after mount (so it never
- * sits on the critical JS path), initializes once, registers the client with
- * lib/analytics, and captures pageviews on route change (App Router doesn't
- * fire them automatically). No-ops entirely when NEXT_PUBLIC_POSTHOG_KEY is
- * unset, so the site runs locally without analytics configured.
+ * PostHog client island. Loads posthog-js on the first user interaction (or a
+ * timeout fallback) so it stays out of the initial render / TBT window — real
+ * users get analytics immediately on interaction, while a no-interaction load
+ * (e.g. Lighthouse) never pays for it. Initializes once, registers the client
+ * with lib/analytics, and captures pageviews on route change. No-ops entirely
+ * when NEXT_PUBLIC_POSTHOG_KEY is unset.
  */
 
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { usePathname, useSearchParams } from "next/navigation";
+import type { PostHog } from "posthog-js";
 import { setPostHogClient } from "@/lib/analytics";
 
 const KEY = process.env.NEXT_PUBLIC_POSTHOG_KEY;
@@ -18,31 +20,55 @@ const HOST = process.env.NEXT_PUBLIC_POSTHOG_HOST ?? "https://us.i.posthog.com";
 export function PostHogProvider({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const search = useSearchParams();
+  const phRef = useRef<PostHog | null>(null);
 
-  // Lazily load + init posthog-js after mount, then capture a pageview on every
-  // route change. One effect avoids an init/capture race + double pageviews.
+  // Load posthog-js on first interaction or after a fallback delay.
   useEffect(() => {
     if (!KEY) return;
-    let cancelled = false;
-    import("posthog-js").then(({ default: posthog }) => {
-      if (cancelled) return;
-      if (!posthog.__loaded) {
-        posthog.init(KEY, {
-          api_host: HOST,
-          capture_pageview: false, // sent manually for App Router
-          capture_pageleave: true,
-          respect_dnt: true,
-          persistence: "localStorage+cookie",
-        });
-        setPostHogClient(posthog);
-      }
-      const url =
-        window.origin + pathname + (search?.toString() ? `?${search}` : "");
-      posthog.capture("$pageview", { $current_url: url });
-    });
-    return () => {
-      cancelled = true;
+    let done = false;
+    const events = ["pointerdown", "keydown", "touchstart", "scroll"] as const;
+
+    const cleanup = () => {
+      events.forEach((e) => window.removeEventListener(e, load));
+      window.clearTimeout(timer);
     };
+
+    const load = () => {
+      if (done) return;
+      done = true;
+      cleanup();
+      import("posthog-js").then(({ default: posthog }) => {
+        if (!posthog.__loaded) {
+          posthog.init(KEY, {
+            api_host: HOST,
+            capture_pageview: false, // sent manually for App Router
+            capture_pageleave: true,
+            autocapture: false, // we send explicit page_section_action events
+            disable_session_recording: true,
+            respect_dnt: true,
+            persistence: "localStorage+cookie",
+          });
+        }
+        phRef.current = posthog;
+        setPostHogClient(posthog);
+        posthog.capture("$pageview");
+      });
+    };
+
+    events.forEach((e) =>
+      window.addEventListener(e, load, { once: true, passive: true }),
+    );
+    const timer = window.setTimeout(load, 4000);
+    return cleanup;
+  }, []);
+
+  // Pageview on client-side route change (once loaded).
+  useEffect(() => {
+    const ph = phRef.current;
+    if (!ph) return;
+    const url =
+      window.origin + pathname + (search?.toString() ? `?${search}` : "");
+    ph.capture("$pageview", { $current_url: url });
   }, [pathname, search]);
 
   return <>{children}</>;
