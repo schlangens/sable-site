@@ -5,8 +5,8 @@
 
 export const site = {
   name: "Sable",
-  domain: "sable.dev",
-  url: "https://sable.dev",
+  domain: "sable-site.vercel.app",
+  url: "https://sable-site.vercel.app",
   tagline: "Reliability infrastructure for production AI agents",
   description:
     "Sable is the eval, tracing, and guardrail layer for teams shipping AI agents to production. Catch regressions before users do.",
